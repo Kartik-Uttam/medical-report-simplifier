@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -13,11 +14,7 @@ import {
 
 const DATA_JOURNEY = [
   { label: "1. Upload", desc: "You select a PDF or photo", Icon: UploadIcon },
-  {
-    label: "2. Read in memory",
-    desc: "Processed temporarily",
-    Icon: Cpu,
-  },
+  { label: "2. Read in memory", desc: "Processed temporarily", Icon: Cpu },
   {
     label: "3. Explanation created",
     desc: "Shown only on this screen",
@@ -30,8 +27,32 @@ const DATA_JOURNEY = [
   },
 ];
 
-// Editorial About & Privacy page with visual data-deletion timeline
+// Editorial About & Privacy page with scroll-lit "Your data journey" timeline
 export default function About() {
+  const journeyRef = useRef(null);
+  const [lit, setLit] = useState(false);
+
+  useEffect(() => {
+    const node = journeyRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setLit(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setLit(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.18 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="container page-pad">
       <header className="about-hero">
@@ -43,13 +64,14 @@ export default function About() {
       </header>
 
       <section
-        className="card data-journey-card"
+        ref={journeyRef}
+        className="glass-card data-journey-card"
         aria-labelledby="journey-heading"
       >
         <h2 id="journey-heading" className="journey-title">
           Your data journey
         </h2>
-        <ol className="journey-steps">
+        <ol className={lit ? "journey-steps lit" : "journey-steps"}>
           {DATA_JOURNEY.map(({ label, desc, Icon }) => (
             <li key={label} className="journey-step">
               <span className="journey-step-icon" aria-hidden="true">
@@ -73,7 +95,7 @@ export default function About() {
       </section>
 
       <div className="about-sections-grid">
-        <section className="card about-section-card">
+        <section className="glass-card about-section-card">
           <h2>
             <FileText size={19} aria-hidden="true" />
             <span>What it does</span>
@@ -86,7 +108,7 @@ export default function About() {
           </p>
         </section>
 
-        <section className="card about-section-card">
+        <section className="glass-card about-section-card">
           <h2>
             <Ban size={19} aria-hidden="true" />
             <span>What it never does</span>
@@ -99,7 +121,7 @@ export default function About() {
           </p>
         </section>
 
-        <section className="card about-section-card">
+        <section className="glass-card about-section-card">
           <h2>
             <Lock size={19} aria-hidden="true" />
             <span>Your privacy</span>
@@ -113,7 +135,7 @@ export default function About() {
           </p>
         </section>
 
-        <section className="card about-section-card">
+        <section className="glass-card about-section-card">
           <h2>
             <AlertTriangle size={19} aria-hidden="true" />
             <span>Limits</span>
@@ -135,7 +157,7 @@ export default function About() {
         </section>
 
         <section
-          className="card about-section-card"
+          className="glass-card about-section-card"
           style={{ gridColumn: "1 / -1" }}
         >
           <h2>
