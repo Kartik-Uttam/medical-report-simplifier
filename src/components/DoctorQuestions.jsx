@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import { Check, Copy, MessageSquareQuote } from "lucide-react";
 
-// Numbered list of suggested questions to ask a doctor, with clipboard copy
-export default function DoctorQuestions({ questions }) {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef(null);
+// Doctor questions card with "Copy all" and per-question copy buttons + toast trigger
+export default function DoctorQuestions({ questions, onNotify }) {
+  const [copiedAll, setCopiedAll] = useState(false);
+  const [copiedItemIndex, setCopiedItemIndex] = useState(null);
+  const allTimerRef = useRef(null);
+  const itemTimerRef = useRef(null);
 
   useEffect(() => {
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+      if (allTimerRef.current) clearTimeout(allTimerRef.current);
+      if (itemTimerRef.current) clearTimeout(itemTimerRef.current);
     };
   }, []);
 
@@ -17,52 +19,106 @@ export default function DoctorQuestions({ questions }) {
     return null;
   }
 
+  async function copyText(text) {
+    if (!navigator.clipboard?.writeText) {
+      return false;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function handleCopyAll() {
     const formatted = questions
       .map((question, index) => `${index + 1}. ${question}`)
       .join("\n");
 
-    try {
-      if (!navigator.clipboard?.writeText) {
-        return;
-      }
-      await navigator.clipboard.writeText(formatted);
-      setCopied(true);
+    const ok = await copyText(formatted);
+    if (!ok) return;
 
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-      timerRef.current = setTimeout(() => {
-        setCopied(false);
-      }, 2000);
-    } catch {
-      // Clipboard may be unavailable in restricted contexts
-      setCopied(false);
-    }
+    setCopiedAll(true);
+    onNotify?.("Copied!");
+
+    if (allTimerRef.current) clearTimeout(allTimerRef.current);
+    allTimerRef.current = setTimeout(() => {
+      setCopiedAll(false);
+    }, 2000);
+  }
+
+  async function handleCopyOne(question, index) {
+    const ok = await copyText(question);
+    if (!ok) return;
+
+    setCopiedItemIndex(index);
+    onNotify?.("Copied!");
+
+    if (itemTimerRef.current) clearTimeout(itemTimerRef.current);
+    itemTimerRef.current = setTimeout(() => {
+      setCopiedItemIndex(null);
+    }, 2000);
   }
 
   return (
-    <section className="card" aria-labelledby="questions-heading">
+    <section
+      className="card questions-card"
+      aria-labelledby="questions-heading"
+    >
       <div className="questions-header">
-        <h2 id="questions-heading" className="questions-title">
-          Questions for your doctor
-        </h2>
+        <div className="questions-title-wrap">
+          <div className="questions-icon" aria-hidden="true">
+            <MessageSquareQuote size={20} />
+          </div>
+          <h2 id="questions-heading" className="questions-title">
+            Questions for your doctor
+          </h2>
+        </div>
 
         <button
           type="button"
-          className="btn btn-secondary"
+          className={copiedAll ? "btn btn-copied" : "btn btn-secondary"}
           onClick={handleCopyAll}
         >
-          {copied ? "Copied!" : "Copy all"}
+          {copiedAll ? (
+            <>
+              <Check size={16} aria-hidden="true" />
+              <span>Copied!</span>
+            </>
+          ) : (
+            <>
+              <Copy size={16} aria-hidden="true" />
+              <span>Copy all</span>
+            </>
+          )}
         </button>
       </div>
 
       <ol className="questions-list">
-        {questions.map((question, index) => (
-          <li key={index}>{question}</li>
-        ))}
+        {questions.map((question, index) => {
+          const isItemCopied = copiedItemIndex === index;
+          return (
+            <li key={index} className="question-row">
+              <span className="question-num tabular-nums">{index + 1}.</span>
+              <p className="question-text">{question}</p>
+              <button
+                type="button"
+                className="icon-btn question-copy-btn"
+                onClick={() => handleCopyOne(question, index)}
+                aria-label={`Copy question ${index + 1}`}
+                title="Copy question"
+              >
+                {isItemCopied ? (
+                  <Check size={16} color="var(--status-normal)" />
+                ) : (
+                  <Copy size={16} />
+                )}
+              </button>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );
 }
-

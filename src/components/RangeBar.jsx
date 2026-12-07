@@ -1,5 +1,6 @@
-// Visual horizontal bar showing where a value sits relative to the normal range.
-// Hidden from screen readers because exact numbers and status badges are shown as text.
+import { useEffect, useState } from "react";
+
+// Refined horizontal range bar with animated marker dot and value pill
 export default function RangeBar({ value, rangeLow, rangeHigh, severity }) {
   const hasValidNumbers =
     typeof value === "number" &&
@@ -10,19 +11,30 @@ export default function RangeBar({ value, rangeLow, rangeHigh, severity }) {
     !Number.isNaN(rangeHigh) &&
     rangeHigh > rangeLow;
 
-  if (!hasValidNumbers) {
-    return null;
+  const [animatedPercent, setAnimatedPercent] = useState(50);
+
+  let targetPercent = 50;
+  if (hasValidNumbers) {
+    const span = rangeHigh - rangeLow;
+    if (value < rangeLow) {
+      targetPercent = Math.max(5, 25 - ((rangeLow - value) / span) * 25);
+    } else if (value > rangeHigh) {
+      targetPercent = Math.min(95, 75 + ((value - rangeHigh) / span) * 25);
+    } else {
+      targetPercent = 25 + ((value - rangeLow) / span) * 50;
+    }
   }
 
-  const span = rangeHigh - rangeLow;
-  let dotPercent;
+  useEffect(() => {
+    if (!hasValidNumbers) return undefined;
+    const raf = requestAnimationFrame(() => {
+      setAnimatedPercent(targetPercent);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [hasValidNumbers, targetPercent]);
 
-  if (value < rangeLow) {
-    dotPercent = Math.max(4, 25 - ((rangeLow - value) / span) * 25);
-  } else if (value > rangeHigh) {
-    dotPercent = Math.min(96, 75 + ((value - rangeHigh) / span) * 25);
-  } else {
-    dotPercent = 25 + ((value - rangeLow) / span) * 50;
+  if (!hasValidNumbers) {
+    return null;
   }
 
   const severityClass =
@@ -37,18 +49,21 @@ export default function RangeBar({ value, rangeLow, rangeHigh, severity }) {
       <div className="range-bar-track">
         <div className="range-bar-normal" />
         <div
-          className={`range-bar-dot ${severityClass}`}
-          style={{ left: `${dotPercent}%` }}
-        />
+          className="range-bar-marker"
+          style={{ left: `${animatedPercent}%` }}
+        >
+          <span className="range-bar-value-tag tabular-nums">{value}</span>
+          <div className={`range-bar-dot ${severityClass}`} />
+        </div>
       </div>
-      <div className="range-bar-labels">
+
+      <div className="range-bar-labels tabular-nums">
         <span>Low</span>
         <span>
-          Normal ({rangeLow}–{rangeHigh})
+          Normal ({rangeLow} – {rangeHigh})
         </span>
         <span>High</span>
       </div>
     </div>
   );
 }
-

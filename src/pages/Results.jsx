@@ -1,25 +1,107 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  Info,
+  RotateCcw,
+  Upload as UploadIcon,
+} from "lucide-react";
 import ResultsSummary from "../components/ResultsSummary";
 import TestCard from "../components/TestCard";
 import DoctorQuestions from "../components/DoctorQuestions";
 
-// Displays simplified test results held in temporary React state
+const FILTER_OPTIONS = [
+  { id: "all", label: "All" },
+  { id: "attention", label: "Needs attention" },
+  { id: "normal", label: "Normal" },
+  { id: "unreadable", label: "Unreadable" },
+];
+
+// Sort abnormal first (clear -> slight), then normal, then unreadable
+function getSortRank(test) {
+  if (test.status === "unreadable") return 4;
+  if (test.status === "normal") return 3;
+  if (test.severity === "clear") return 1;
+  return 2;
+}
+
+function EmptyResultsIllustration() {
+  return (
+    <svg
+      className="state-illustration"
+      viewBox="0 0 120 120"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="60" cy="60" r="52" fill="var(--disclaimer-bg)" />
+      <rect
+        x="34"
+        y="28"
+        width="52"
+        height="64"
+        rx="10"
+        fill="var(--surface-card)"
+        stroke="var(--border-strong)"
+        strokeWidth="2"
+      />
+      <rect x="44" y="44" width="32" height="7" rx="3.5" fill="var(--teal-500)" opacity="0.5" />
+      <rect x="44" y="58" width="24" height="6" rx="3" fill="var(--border-strong)" />
+      <rect x="44" y="70" width="28" height="6" rx="3" fill="var(--border-strong)" />
+    </svg>
+  );
+}
+
 export default function Results({ result, onStartOver }) {
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [toastMessage, setToastMessage] = useState("");
+  const toastTimerRef = useRef(null);
   const navigate = useNavigate();
 
-  if (!result) {
-    return (
-      <section className="card empty-state">
-        <h1>No report loaded yet</h1>
-        <p>
-          For your privacy, reports are never saved. Upload your lab report on
-          the Home page to view a plain-language explanation.
-        </p>
-        <Link to="/" className="btn btn-primary">
-          Back to Home
-        </Link>
-      </section>
-    );
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const sortedTests = useMemo(() => {
+    if (!result?.tests) return [];
+    return [...result.tests].sort((a, b) => getSortRank(a) - getSortRank(b));
+  }, [result]);
+
+  const counts = useMemo(() => {
+    return {
+      all: sortedTests.length,
+      attention: sortedTests.filter(
+        (t) => t.status === "low" || t.status === "high"
+      ).length,
+      normal: sortedTests.filter((t) => t.status === "normal").length,
+      unreadable: sortedTests.filter((t) => t.status === "unreadable").length,
+    };
+  }, [sortedTests]);
+
+  const filteredTests = useMemo(() => {
+    if (activeFilter === "attention") {
+      return sortedTests.filter(
+        (t) => t.status === "low" || t.status === "high"
+      );
+    }
+    if (activeFilter === "normal") {
+      return sortedTests.filter((t) => t.status === "normal");
+    }
+    if (activeFilter === "unreadable") {
+      return sortedTests.filter((t) => t.status === "unreadable");
+    }
+    return sortedTests;
+  }, [sortedTests, activeFilter]);
+
+  function showToast(message) {
+    setToastMessage(message);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage("");
+    }, 2200);
   }
 
   function handleStartOver() {
@@ -27,42 +109,134 @@ export default function Results({ result, onStartOver }) {
     navigate("/");
   }
 
+  if (!result) {
+    return (
+      <div className="container page-pad">
+        <section className="card state-card">
+          <EmptyResultsIllustration />
+          <h1 className="state-title">No report loaded yet</h1>
+          <p className="state-message">
+            For your privacy, reports are never stored. Upload your lab report
+            on the Home page to view a plain-language explanation.
+          </p>
+          <Link to="/" className="btn btn-primary">
+            <UploadIcon size={17} aria-hidden="true" />
+            <span>Go to upload</span>
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
   return (
-    <div className="results-stack">
+    <div className="container page-pad results-stack">
       {result.urgent_flag && (
         <div className="urgent-notice" role="status">
-          <strong>Please follow up with a doctor</strong>
-          Some values are far outside the usual range. Please consult a doctor
-          soon.
+          <AlertCircle size={20} aria-hidden="true" />
+          <div>
+            <strong>Please follow up with a doctor</strong>
+            <p>
+              Some values are far outside the usual range. Please consult a
+              doctor soon.
+            </p>
+          </div>
         </div>
       )}
 
-      <ResultsSummary summary={result.summary} />
+      <ResultsSummary summary={result.summary} tests={result.tests} />
 
       <section aria-labelledby="tests-heading">
-        <h2 id="tests-heading" className="section-heading">
-          Individual test breakdown
-        </h2>
+        <div className="tests-toolbar">
+          <h2 id="tests-heading" className="section-heading">
+            Individual test breakdown
+          </h2>
 
-        <div className="tests-grid">
-          {result.tests.map((test, index) => (
-            <TestCard key={`${test.name}-${index}`} test={test} />
-          ))}
+          <div
+            className="filter-tabs"
+            role="tablist"
+            aria-label="Filter test results"
+          >
+            {FILTER_OPTIONS.map((option) => {
+              const isSelected = activeFilter === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={isSelected ? "filter-tab active" : "filter-tab"}
+                  onClick={() => setActiveFilter(option.id)}
+                >
+                  <span>{option.label}</span>
+                  <span className="filter-count tabular-nums">
+                    {counts[option.id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          key={activeFilter}
+          className="tests-grid"
+          style={{ marginTop: "16px" }}
+        >
+          {filteredTests.length > 0 ? (
+            filteredTests.map((test, index) => (
+              <TestCard
+                key={`${test.name}-${index}`}
+                test={test}
+                index={index}
+              />
+            ))
+          ) : (
+            <div className="card" style={{ gridColumn: "1 / -1" }}>
+              <p style={{ margin: 0, color: "var(--text-muted)" }}>
+                No tests match this filter.
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
-      <DoctorQuestions questions={result.questions_for_doctor} />
+      <DoctorQuestions
+        questions={result.questions_for_doctor}
+        onNotify={showToast}
+      />
 
-      <div className="results-footer-actions">
+      <div className="card reminder-card" role="note">
+        <Info size={18} aria-hidden="true" />
+        <span>
+          This explanation is general information, not medical advice. Please
+          talk to your doctor.
+        </span>
+      </div>
+
+      <div className="results-actions-row">
         <button
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-primary"
           onClick={handleStartOver}
         >
-          Start over
+          <RotateCcw size={17} aria-hidden="true" />
+          <span>Analyze another report</span>
         </button>
+
+        <Link to="/" className="btn btn-secondary">
+          <ArrowLeft size={17} aria-hidden="true" />
+          <span>Back to home</span>
+        </Link>
       </div>
+
+      {toastMessage && (
+        <div className="toast-region" role="status" aria-live="polite">
+          <div className="toast-pill">
+            <Check size={15} aria-hidden="true" />
+            <span>{toastMessage}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-

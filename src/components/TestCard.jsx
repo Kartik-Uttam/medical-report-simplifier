@@ -1,11 +1,18 @@
 import { useId, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  HelpCircle,
+} from "lucide-react";
 import RangeBar from "./RangeBar";
 
-const STATUS_LABELS = {
-  low: "Low",
-  normal: "Normal",
-  high: "High",
-  unreadable: "Unreadable",
+const STATUS_CONFIG = {
+  low: { label: "Low ↓", Icon: ArrowDown },
+  high: { label: "High ↑", Icon: ArrowUp },
+  normal: { label: "Normal ✓", Icon: Check },
+  unreadable: { label: "Unreadable ?", Icon: HelpCircle },
 };
 
 function formatRangeText(rangeLow, rangeHigh, unit) {
@@ -14,52 +21,60 @@ function formatRangeText(rangeLow, rangeHigh, unit) {
   const unitSuffix = unit ? ` ${unit}` : "";
 
   if (hasLow && hasHigh) {
-    return `Usual range: ${rangeLow} – ${rangeHigh}${unitSuffix}`;
+    return `Reference range ${rangeLow} – ${rangeHigh}${unitSuffix}`;
   }
   if (hasHigh) {
-    return `Usual range: up to ${rangeHigh}${unitSuffix}`;
+    return `Reference range up to ${rangeHigh}${unitSuffix}`;
   }
   if (hasLow) {
-    return `Usual range: ${rangeLow}+${unitSuffix}`;
+    return `Reference range ${rangeLow}+${unitSuffix}`;
   }
   return "";
 }
 
-// Single lab test card with status badge, range bar, and expandable plain-language note
-export default function TestCard({ test }) {
+// Single lab test card with severity border, icon+text badge, range bar, and smooth expand
+export default function TestCard({ test, index = 0 }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const panelId = useId();
 
   const isUnreadable = test.status === "unreadable";
-  const statusLabel = STATUS_LABELS[test.status] || "Unreadable";
+  const statusInfo = STATUS_CONFIG[test.status] || STATUS_CONFIG.unreadable;
+  const StatusIcon = statusInfo.Icon;
 
-  // Grey when unreadable; otherwise green = normal, yellow = slight, red = clear
   const tone = isUnreadable ? "unreadable" : test.severity || "normal";
   const rangeText = formatRangeText(test.range_low, test.range_high, test.unit);
   const hasValue = typeof test.value === "number" && !Number.isNaN(test.value);
 
   return (
-    <article className={`card test-card severity-${tone}`}>
+    <article
+      className={`card card-interactive test-card severity-${tone}`}
+      style={{ "--stagger-index": index }}
+    >
       <div className="test-card-header">
         <h3 className="test-name">{test.name}</h3>
         <span className={`status-badge badge-${tone}`}>
-          <span className="status-dot" aria-hidden="true" />
-          <span>{statusLabel}</span>
+          <StatusIcon size={13} aria-hidden="true" />
+          <span>{statusInfo.label}</span>
         </span>
       </div>
 
       {isUnreadable ? (
         <p className="unreadable-note">
-          We couldn&apos;t read this value. Please check the original report.
+          <HelpCircle size={17} aria-hidden="true" />
+          <span>
+            We couldn&apos;t read this value. Please check the original report.
+          </span>
         </p>
       ) : (
         <>
-          <div className="test-values">
-            <div className="test-reading">
+          <div className="test-reading-row">
+            <div className="test-reading tabular-nums">
               <span>{hasValue ? test.value : "—"}</span>
               {test.unit && <span className="test-unit">{test.unit}</span>}
             </div>
-            {rangeText && <div className="test-range">{rangeText}</div>}
+            {rangeText && (
+              <div className="test-range tabular-nums">{rangeText}</div>
+            )}
           </div>
 
           <RangeBar
@@ -79,7 +94,13 @@ export default function TestCard({ test }) {
                 onClick={() => setIsExpanded((prev) => !prev)}
               >
                 <span>What does this mean?</span>
-                <span aria-hidden="true">{isExpanded ? "▲" : "▼"}</span>
+                <ChevronDown
+                  size={17}
+                  className={
+                    isExpanded ? "explain-chevron open" : "explain-chevron"
+                  }
+                  aria-hidden="true"
+                />
               </button>
 
               <div
@@ -95,4 +116,3 @@ export default function TestCard({ test }) {
     </article>
   );
 }
-
