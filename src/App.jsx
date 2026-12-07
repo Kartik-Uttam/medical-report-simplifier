@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 
@@ -13,24 +13,58 @@ const ROUTE_TITLES = {
   "/about": "About & Privacy — Report Simplifier",
 };
 
-function getInitialTheme() {
+function safeReadStorage(key) {
   try {
-    const saved = localStorage.getItem("theme");
-    if (saved === "light" || saved === "dark") {
-      return saved;
-    }
+    return localStorage.getItem(key);
   } catch {
-    // Ignore storage access errors
+    return null;
   }
+}
 
-  if (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches
-  ) {
-    return "dark";
+function safeWriteStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage errors
   }
+}
 
-  return "light";
+function getInitialThemeMode() {
+  const saved = safeReadStorage("themeMode") || safeReadStorage("theme");
+  if (saved === "light" || saved === "dark" || saved === "auto") {
+    return saved;
+  }
+  return "auto";
+}
+
+function getInitialTextSize() {
+  const saved = safeReadStorage("textSize");
+  if (saved === "sm" || saved === "md" || saved === "lg") {
+    return saved;
+  }
+  return "md";
+}
+
+function getInitialReduceEffects() {
+  const saved = safeReadStorage("reduceEffects");
+  if (saved === "true") return true;
+  if (saved === "false") return false;
+
+  if (typeof window !== "undefined") {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return true;
+    }
+    const lowCores =
+      typeof navigator.hardwareConcurrency === "number" &&
+      navigator.hardwareConcurrency <= 4;
+    const lowMemory =
+      typeof navigator.deviceMemory === "number" &&
+      navigator.deviceMemory <= 4;
+    if (lowCores || lowMemory) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function RouteEffects() {
@@ -48,7 +82,7 @@ function RouteEffects() {
 function PageFallback() {
   return (
     <div className="container page-pad" aria-busy="true">
-      <div className="card skeleton-card">
+      <div className="glass-card skeleton-card">
         <div className="skeleton-line tall" />
         <div className="skeleton-line medium" />
         <div className="skeleton-line short" />
@@ -58,66 +92,145 @@ function PageFallback() {
 }
 
 export default function App() {
-  // Keep analysis results strictly in memory (never localStorage) for privacy
+  // Keep report results strictly in React memory (never persisted)
   const [analysisResult, setAnalysisResult] = useState(null);
-  const [theme, setTheme] = useState(getInitialTheme);
+  const [flowStep, setFlowStep] = useState(1); // 1 Upload | 2 Reading | 3 Results
 
-  // Sync theme attribute and browser theme-color meta tag
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute(
-        "content",
-        theme === "dark" ? "#0b232d" : "#0e7490"
-      );
-    }
-  }, [theme]);
+  // UI comfort preferences (allowed in localStorage)
+  const [themeMode, setThemeMode] = useState(getInitialThemeMode);
+  const [systemDark, setSystemDark] = useState(() =>
+    typeof window !== "undefined"
+      ? Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches)
+      : false
+  );
+  const [textSize, setTextSize] = useState(getInitialTextSize);
+  const [reduceEffects, setReduceEffects] = useState(getInitialReduceEffects);
 
-  // Follow OS theme changes automatically if user has not explicitly picked a theme
+  const resolvedTheme =
+    themeMode === "auto" ? (systemDark ? "dark" : "light") : themeMode;
+
+  // Listen to OS dark mode preference
   useEffect(() => {
     const mediaQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
     if (!mediaQuery?.addEventListener) return undefined;
 
-    function handleSystemChange(event) {
-      try {
-        const saved = localStorage.getItem("theme");
-        if (saved === "light" || saved === "dark") return;
-      } catch {
-        // Ignore storage errors
-      }
-      setTheme(event.matches ? "dark" : "light");
+    function onChange(event) {
+      setSystemDark(event.matches);
     }
 
-    mediaQuery.addEventListener("change", handleSystemChange);
-    return () => mediaQuery.removeEventListener("change", handleSystemChange);
+    mediaQuery.addEventListener("change", onChange);
+    return () => mediaQuery.removeEventListener("change", onChange);
   }, []);
 
-  function handleToggleTheme() {
-    setTheme((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      try {
-        localStorage.setItem("theme", next);
-      } catch {
-        // Ignore storage errors
-      }
+  // Apply root attributes for theme, text size, and reduce-effects
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", resolvedTheme);
+    root.setAttribute("data-text-size", textSize);
+    root.setAttribute("data-reduce-effects", String(reduceEffects));
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        "content",
+        resolvedTheme === "dark" ? "#040b14" : "#0e7490"
+      );
+    }
+  }, [resolvedTheme, textSize, reduceEffects]);
+
+  // Pause aurora CSS animation when tab is hidden
+  useEffect(() => {
+    function handleVisibility() {
+      document.documentElement.setAttribute(
+        "data-tab-hidden",
+        String(document.visibilityState === "hidden")
+      );
+    }
+    handleVisibility();
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
+
+  const handleSetThemeMode = useCallback((mode) => {
+    setThemeMode(mode);
+    safeWriteStorage("themeMode", mode);
+  }, []);
+
+  const handleQuickToggleTheme = useCallback(() => {
+    const next = resolvedTheme === "dark" ? "light" : "dark";
+    setThemeMode(next);
+    safeWriteStorage("themeMode", next);
+  }, [resolvedTheme]);
+
+  const handleSetTextSize = useCallback((size) => {
+    setTextSize(size);
+    safeWriteStorage("textSize", size);
+  }, []);
+
+  const handleToggleReduceEffects = useCallback(() => {
+    setReduceEffects((prev) => {
+      const next = !prev;
+      safeWriteStorage("reduceEffects", String(next));
       return next;
     });
-  }
+  }, []);
+
+  // Global keyboard shortcut: T toggles light/dark theme
+  useEffect(() => {
+    function handleKeyDown(event) {
+      const tag = event.target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        event.target?.isContentEditable ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      if (event.key.toLowerCase() === "t") {
+        handleQuickToggleTheme();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleQuickToggleTheme]);
 
   function handleStartOver() {
     setAnalysisResult(null);
+    setFlowStep(1);
   }
 
   return (
     <BrowserRouter>
       <RouteEffects />
-      <Layout theme={theme} onToggleTheme={handleToggleTheme}>
+      <Layout
+        resolvedTheme={resolvedTheme}
+        themeMode={themeMode}
+        onSetThemeMode={handleSetThemeMode}
+        onQuickToggleTheme={handleQuickToggleTheme}
+        textSize={textSize}
+        onSetTextSize={handleSetTextSize}
+        reduceEffects={reduceEffects}
+        onToggleReduceEffects={handleToggleReduceEffects}
+        flowStep={flowStep}
+      >
         <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route
               path="/"
-              element={<Home onResultReady={setAnalysisResult} />}
+              element={
+                <Home
+                  onResultReady={setAnalysisResult}
+                  onFlowStepChange={setFlowStep}
+                  reduceEffects={reduceEffects}
+                />
+              }
             />
             <Route
               path="/results"
@@ -125,6 +238,7 @@ export default function App() {
                 <Results
                   result={analysisResult}
                   onStartOver={handleStartOver}
+                  reduceEffects={reduceEffects}
                 />
               }
             />
