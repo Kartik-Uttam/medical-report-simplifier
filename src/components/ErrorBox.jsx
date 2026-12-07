@@ -16,13 +16,14 @@ const ERROR_TIPS = {
     "Tip: Make sure the uploaded page clearly shows lab test names and numeric values.",
   WRONG_TYPE: "Tip: Save or screenshot the file as a PDF, JPG, or PNG.",
   TOO_LARGE:
-    "Tip: Try cropping out extra background or saving a slightly smaller image/PDF.",
-  TIMEOUT: "Tip: Check your internet connection or try a smaller file.",
+    "Tip: Try cropping out extra background or saving a slightly smaller file.",
+  TIMEOUT: "Tip: Check your connection or try uploading a smaller file.",
   SERVER_ERROR:
-    "Tip: Retake the photo in good light and keep the page flat.",
+    "Tip: Retake in good light and keep the page flat.",
 };
 
-function ErrorIllustration() {
+// Calm paused-scanner inline SVG illustration
+function PausedScannerIllustration() {
   return (
     <svg
       className="state-illustration"
@@ -31,37 +32,42 @@ function ErrorIllustration() {
       aria-hidden="true"
     >
       <circle cx="60" cy="60" r="52" fill="var(--status-clear-bg)" />
-      <rect
-        x="35"
-        y="26"
-        width="50"
-        height="64"
-        rx="10"
-        fill="var(--surface-card)"
-        stroke="var(--border-strong)"
-        strokeWidth="2"
-      />
-      <rect x="46" y="42" width="28" height="6" rx="3" fill="var(--border-strong)" />
-      <rect x="46" y="54" width="20" height="6" rx="3" fill="var(--border-strong)" />
-      <circle cx="78" cy="78" r="16" fill="var(--status-clear)" />
       <path
-        d="M78 71v8m0 4.5v.5"
+        d="M28 40V32a4 4 0 0 1 4-4h8M80 28h8a4 4 0 0 1 4 4v8M28 80v8a4 4 0 0 0 4 4h8M80 92h8a4 4 0 0 0 4-4v-8"
+        stroke="var(--border-strong)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <rect
+        x="38"
+        y="34"
+        width="44"
+        height="52"
+        rx="8"
+        fill="var(--bg-glass-strong)"
+        stroke="var(--border-strong)"
+        strokeWidth="1.8"
+      />
+      <rect x="46" y="46" width="28" height="5" rx="2.5" fill="var(--border-strong)" />
+      <rect x="46" y="57" width="20" height="5" rx="2.5" fill="var(--border-strong)" />
+      <circle cx="80" cy="78" r="14" fill="var(--status-clear)" />
+      <path
+        d="M76 73v10m8-10v10"
         stroke="#ffffff"
-        strokeWidth="2.6"
+        strokeWidth="2.4"
         strokeLinecap="round"
       />
     </svg>
   );
 }
 
-// Friendly error view preserving exact backend/client error messages + helpful tips
 export default function ErrorBox({ errorCode, onRetry }) {
   const message = ERROR_MESSAGES[errorCode] || ERROR_MESSAGES.SERVER_ERROR;
   const tip = ERROR_TIPS[errorCode] || ERROR_TIPS.SERVER_ERROR;
 
   return (
-    <section className="card state-card" role="alert">
-      <ErrorIllustration />
+    <section className="glass-card state-card" role="alert">
+      <PausedScannerIllustration />
       <h1 className="state-title">We couldn&apos;t read this report</h1>
       <p className="state-message">{message}</p>
       {tip && <p className="state-tip">{tip}</p>}
