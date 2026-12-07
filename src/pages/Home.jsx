@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Camera,
+  Check,
   ChevronDown,
   FileCheck2,
   Gauge,
@@ -18,100 +19,216 @@ import { analyzeReport, getSampleReport } from "../services/api";
 
 const FAQ_ITEMS = [
   {
-    question: "Is this a medical diagnosis?",
+    question: "Is this a diagnosis?",
     answer:
-      "No. Report Simplifier only explains lab test terms and printed reference ranges in plain words. It never diagnoses conditions or suggests medicines, doses, or diets.",
+      "No. Report Simplifier only explains lab test terms and printed reference ranges in everyday words. It never diagnoses conditions or suggests medicines, doses, or diets.",
   },
   {
-    question: "Is my report stored anywhere?",
+    question: "Is my report stored?",
     answer:
-      "No. Your uploaded file is used only to generate the plain-language explanation and is deleted right after processing. Nothing is saved in a database or localStorage.",
+      "No. Your uploaded file is used only to create the explanation and is deleted right after processing. Nothing is saved in a database or localStorage.",
   },
   {
-    question: "What files and photos work best?",
+    question: "What files work best?",
     answer:
-      "PDF reports from labs or crisp, well-lit JPG/PNG photos taken straight-on work best. Avoid shadows, glare, or cropped edges so numbers stay readable.",
+      "Lab PDFs or clear, flat JPG/PNG photos taken in good light work best. Try to avoid shadows, glare, or cropped corners.",
   },
   {
-    question: "What if a test says Unreadable?",
+    question: "What if a value says Unreadable?",
     answer:
-      "If a number or line is blurry or cut off, we mark it as Unreadable instead of guessing. Please check your original printed report or retake the photo.",
+      "When a line is blurry or cut off, we mark it as Unreadable rather than guessing. Please check your original printed report or take a clearer photo.",
   },
 ];
 
-// Clean inline SVG illustration for the Hero section (zero external image weight)
-function HeroIllustration() {
+// Futuristic 2030 inline SVG: translucent document with scanning beam & orbiting nodes
+function HeroScannerIllustration() {
   return (
-    <svg
-      className="hero-illustration"
-      viewBox="0 0 360 170"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect
-        x="16"
-        y="12"
-        width="210"
-        height="146"
-        rx="16"
-        fill="var(--surface-card)"
-        stroke="var(--border-soft)"
-        strokeWidth="1.5"
-      />
-      <rect x="34" y="30" width="94" height="10" rx="5" fill="var(--teal-600)" opacity="0.85" />
-      <rect x="34" y="48" width="142" height="7" rx="3.5" fill="var(--border-strong)" />
-      <rect x="34" y="72" width="174" height="22" rx="8" fill="var(--status-normal-bg)" />
-      <circle cx="48" cy="83" r="5" fill="var(--status-normal)" />
-      <rect x="60" y="79" width="76" height="8" rx="4" fill="var(--status-normal-text)" opacity="0.6" />
-      <rect x="164" y="79" width="32" height="8" rx="4" fill="var(--status-normal)" />
+    <div className="hero-illustration-wrap" aria-hidden="true">
+      <svg viewBox="0 0 380 185" fill="none">
+        <defs>
+          <linearGradient id="scanGlow" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#0e7490" stopOpacity="0" />
+            <stop offset="50%" stopColor="#22d3ee" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+          </linearGradient>
+        </defs>
 
-      <rect x="34" y="102" width="174" height="22" rx="8" fill="var(--status-slight-bg)" />
-      <circle cx="48" cy="113" r="5" fill="var(--status-slight)" />
-      <rect x="60" y="109" width="84" height="8" rx="4" fill="var(--status-slight-text)" opacity="0.65" />
-      <rect x="164" y="109" width="32" height="8" rx="4" fill="var(--status-slight)" />
+        {/* Orbit rings & nodes */}
+        <ellipse
+          cx="190"
+          cy="94"
+          rx="166"
+          ry="68"
+          stroke="var(--border-strong)"
+          strokeDasharray="4 6"
+          strokeWidth="1.2"
+        />
+        <circle cx="34" cy="96" r="5" fill="#22d3ee" />
+        <circle cx="348" cy="76" r="4.5" fill="#818cf8" />
+        <circle cx="290" cy="152" r="4" fill="#2e9e5b" />
 
-      <rect
-        x="198"
-        y="44"
-        width="146"
-        height="104"
-        rx="14"
-        fill="var(--surface-card)"
-        stroke="var(--teal-500)"
-        strokeWidth="1.5"
-      />
-      <circle cx="222" cy="68" r="10" fill="rgba(6, 182, 212, 0.16)" />
-      <path
-        d="M218 68l3 3 5.5-5.5"
-        stroke="var(--teal-600)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <rect x="240" y="63" width="84" height="9" rx="4.5" fill="var(--text-primary)" opacity="0.75" />
-      <rect x="214" y="92" width="114" height="7" rx="3.5" fill="var(--border-strong)" />
-      <rect x="214" y="106" width="96" height="7" rx="3.5" fill="var(--border-strong)" />
-      <rect x="214" y="120" width="70" height="7" rx="3.5" fill="var(--teal-500)" opacity="0.5" />
-    </svg>
+        {/* Translucent document card */}
+        <rect
+          x="74"
+          y="16"
+          width="232"
+          height="152"
+          rx="18"
+          fill="var(--bg-glass-strong)"
+          stroke="var(--border-strong)"
+          strokeWidth="1.5"
+        />
+        <rect x="96" y="36" width="96" height="10" rx="5" fill="#0e7490" />
+        <rect
+          x="96"
+          y="54"
+          width="148"
+          height="6"
+          rx="3"
+          fill="var(--border-strong)"
+        />
+
+        {/* Sample test rows */}
+        <rect
+          x="96"
+          y="74"
+          width="188"
+          height="24"
+          rx="8"
+          fill="var(--status-normal-bg)"
+        />
+        <circle cx="110" cy="86" r="5" fill="#2e9e5b" />
+        <rect
+          x="122"
+          y="82"
+          width="80"
+          height="8"
+          rx="4"
+          fill="var(--status-normal-text)"
+          opacity="0.65"
+        />
+        <rect x="234" y="82" width="38" height="8" rx="4" fill="#2e9e5b" />
+
+        <rect
+          x="96"
+          y="106"
+          width="188"
+          height="24"
+          rx="8"
+          fill="var(--status-slight-bg)"
+        />
+        <circle cx="110" cy="118" r="5" fill="#e0a800" />
+        <rect
+          x="122"
+          y="114"
+          width="92"
+          height="8"
+          rx="4"
+          fill="var(--status-slight-text)"
+          opacity="0.65"
+        />
+        <rect x="234" y="114" width="38" height="8" rx="4" fill="#e0a800" />
+
+        {/* Scanning beam */}
+        <rect x="76" y="96" width="228" height="3" rx="1.5" fill="url(#scanGlow)" />
+      </svg>
+    </div>
   );
 }
 
-export default function Home({ onResultReady }) {
+// Lightweight once-only IntersectionObserver hook for scroll reveal
+function useRevealOnce(reduceEffects) {
+  const ref = useRef(null);
+  const [revealed, setRevealed] = useState(Boolean(reduceEffects));
+
+  useEffect(() => {
+    if (reduceEffects || revealed) {
+      setRevealed(true);
+      return undefined;
+    }
+
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setRevealed(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.14 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [reduceEffects, revealed]);
+
+  return [ref, revealed];
+}
+
+export default function Home({
+  onResultReady,
+  onFlowStepChange,
+  reduceEffects,
+}) {
   const [flowState, setFlowState] = useState("idle"); // idle | loading | success | error
   const [errorCode, setErrorCode] = useState("SERVER_ERROR");
-  const [processingFileName, setProcessingFileName] = useState("");
+  const [processingFile, setProcessingFile] = useState({
+    name: "",
+    previewUrl: null,
+  });
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   const abortControllerRef = useRef(null);
   const faqBaseId = useId();
   const navigate = useNavigate();
 
-  // Abort any in-flight request if the user leaves Home while loading
+  const [howRef, howRevealed] = useRevealOnce(reduceEffects);
+  const [whatRef, whatRevealed] = useRevealOnce(reduceEffects);
+  const [faqRef, faqRevealed] = useRevealOnce(reduceEffects);
+
+  // Clean up processing image object URL and abort in-flight request on unmount
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (processingFile.previewUrl) {
+        URL.revokeObjectURL(processingFile.previewUrl);
+      }
+    };
+  }, [processingFile.previewUrl]);
+
+  // Sync global "Where am I" flow progress indicator
+  useEffect(() => {
+    if (flowState === "loading") {
+      onFlowStepChange?.(2);
+    } else if (flowState === "success") {
+      onFlowStepChange?.(3);
+    } else {
+      onFlowStepChange?.(1);
+    }
+  }, [flowState, onFlowStepChange]);
+
+  function handleHeroPointerMove(event) {
+    if (reduceEffects || event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty(
+      "--spot-x",
+      `${event.clientX - rect.left}px`
+    );
+    event.currentTarget.style.setProperty(
+      "--spot-y",
+      `${event.clientY - rect.top}px`
+    );
+  }
 
   async function handleAnalyze(file) {
     if (flowState === "loading") return;
@@ -120,7 +237,15 @@ export default function Home({ onResultReady }) {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    setProcessingFileName(file?.name || "Lab report");
+    const isImg =
+      file?.type?.startsWith("image/") ||
+      /\.(jpe?g|png)$/i.test(file?.name || "");
+    const nextPreview = isImg ? URL.createObjectURL(file) : null;
+
+    setProcessingFile({
+      name: file?.name || "Lab report",
+      previewUrl: nextPreview,
+    });
     setFlowState("loading");
     setErrorCode("");
 
@@ -144,19 +269,23 @@ export default function Home({ onResultReady }) {
     if (flowState === "loading") return;
     const sample = getSampleReport();
     onResultReady(sample);
+    onFlowStepChange?.(3);
     navigate("/results");
   }
 
   function handleRetry() {
     setErrorCode("");
-    setProcessingFileName("");
+    setProcessingFile({ name: "", previewUrl: null });
     setFlowState("idle");
   }
 
   if (flowState === "loading") {
     return (
       <div className="container page-pad">
-        <Processing fileName={processingFileName} />
+        <Processing
+          fileName={processingFile.name}
+          previewUrl={processingFile.previewUrl}
+        />
       </div>
     );
   }
@@ -172,15 +301,16 @@ export default function Home({ onResultReady }) {
   return (
     <div>
       {/* Hero with Upload Card */}
-      <section className="hero-section" aria-labelledby="hero-title">
-        <div className="hero-blob hero-blob-1" aria-hidden="true" />
-        <div className="hero-blob hero-blob-2" aria-hidden="true" />
-
+      <section
+        className="hero-section spotlight-surface"
+        aria-labelledby="hero-title"
+        onPointerMove={handleHeroPointerMove}
+      >
         <div className="container hero-grid">
           <div className="hero-copy">
             <h1 id="hero-title" className="hero-title">
               Understand your lab report in{" "}
-              <span className="hero-highlight">simple words</span>
+              <span className="hero-shimmer">simple words</span>
             </h1>
 
             <p className="hero-subtitle">
@@ -204,30 +334,39 @@ export default function Home({ onResultReady }) {
               </span>
             </div>
 
-            <HeroIllustration />
+            <HeroScannerIllustration />
           </div>
 
           <Upload
             onSubmit={handleAnalyze}
             onTrySample={handleTrySample}
             isSubmitting={flowState === "loading"}
+            reduceEffects={reduceEffects}
           />
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="container home-section" aria-labelledby="how-title">
+      {/* How it works — Bento Steps + Scroll-Drawn Connecting Line */}
+      <section
+        ref={howRef}
+        className={
+          howRevealed
+            ? "container home-section reveal-section revealed"
+            : "container home-section reveal-section"
+        }
+        aria-labelledby="how-title"
+      >
         <div className="section-header">
           <h2 id="how-title" className="section-title">
             How it works
           </h2>
           <p className="section-subtitle">
-            Three quick steps from a confusing lab sheet to clear notes.
+            Three simple steps from a confusing lab sheet to clear, calm notes.
           </p>
         </div>
 
-        <ol className="steps-grid">
-          <li className="card card-interactive step-card">
+        <ol className="steps-bento">
+          <li className="glass-card glass-card-interactive step-card">
             <div className="step-top">
               <span className="step-number">1</span>
               <span className="step-icon" aria-hidden="true">
@@ -241,7 +380,7 @@ export default function Home({ onResultReady }) {
             </p>
           </li>
 
-          <li className="card card-interactive step-card">
+          <li className="glass-card glass-card-interactive step-card">
             <div className="step-top">
               <span className="step-number">2</span>
               <span className="step-icon" aria-hidden="true">
@@ -255,7 +394,7 @@ export default function Home({ onResultReady }) {
             </p>
           </li>
 
-          <li className="card card-interactive step-card">
+          <li className="glass-card glass-card-interactive step-card">
             <div className="step-top">
               <span className="step-number">3</span>
               <span className="step-icon" aria-hidden="true">
@@ -271,53 +410,92 @@ export default function Home({ onResultReady }) {
         </ol>
       </section>
 
-      {/* What you get */}
-      <section className="container home-section" aria-labelledby="what-title">
+      {/* What you get — Bento Grid with Live Mini-Previews */}
+      <section
+        ref={whatRef}
+        className={
+          whatRevealed
+            ? "container home-section reveal-section revealed"
+            : "container home-section reveal-section"
+        }
+        aria-labelledby="what-title"
+      >
         <div className="section-header">
           <h2 id="what-title" className="section-title">
             What you get
           </h2>
           <p className="section-subtitle">
-            Designed to help you prepare calmly for your next appointment.
+            Clear insights designed to prepare you calmly for your doctor
+            visit.
           </p>
         </div>
 
-        <div className="features-grid">
-          <article className="card card-interactive feature-card">
-            <div className="feature-icon" aria-hidden="true">
-              <FileCheck2 size={22} />
+        <div className="bento-features">
+          <article className="glass-card glass-card-interactive feature-card bento-wide">
+            <div>
+              <div className="feature-icon" aria-hidden="true">
+                <FileCheck2 size={22} />
+              </div>
+              <h3 className="feature-title">Plain-language explanations</h3>
+              <p className="feature-desc">
+                Every test is explained in short, warm sentences without heavy
+                medical jargon.
+              </p>
             </div>
-            <h3 className="feature-title">Plain-language explanations</h3>
-            <p className="feature-desc">
-              Every test is explained in short, everyday sentences without heavy
-              medical jargon.
-            </p>
+            <div className="mini-preview-box" aria-hidden="true">
+              &ldquo;Hemoglobin carries oxygen in your blood. Your reading is
+              just below the printed range.&rdquo;
+            </div>
           </article>
 
-          <article className="card card-interactive feature-card">
-            <div className="feature-icon" aria-hidden="true">
-              <Gauge size={22} />
+          <article className="glass-card glass-card-interactive feature-card bento-half">
+            <div>
+              <div className="feature-icon" aria-hidden="true">
+                <Gauge size={22} />
+              </div>
+              <h3 className="feature-title">Clear Low / Normal / High markers</h3>
+              <p className="feature-desc">
+                Visual range bars and colour + text badges show where each
+                number sits.
+              </p>
             </div>
-            <h3 className="feature-title">Clear Low / Normal / High markers</h3>
-            <p className="feature-desc">
-              Accessible badges and visual range bars show where each number sits
-              against printed ranges.
-            </p>
+            <div className="mini-preview-box" aria-hidden="true">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <strong className="mono-num">7,200 cells/µL</strong>
+                <span className="status-badge badge-normal">
+                  <Check size={12} /> Normal ✓
+                </span>
+              </div>
+              <div className="mini-range-track">
+                <div className="mini-range-zone" />
+                <div className="mini-range-dot" />
+              </div>
+            </div>
           </article>
 
-          <article className="card card-interactive feature-card">
-            <div className="feature-icon" aria-hidden="true">
-              <MessageSquareQuote size={22} />
+          <article className="glass-card glass-card-interactive feature-card bento-full">
+            <div>
+              <div className="feature-icon" aria-hidden="true">
+                <MessageSquareQuote size={22} />
+              </div>
+              <h3 className="feature-title">Questions for your doctor</h3>
+              <p className="feature-desc">
+                A ready-to-copy checklist tailored to your report.
+              </p>
             </div>
-            <h3 className="feature-title">Questions for your doctor</h3>
-            <p className="feature-desc">
-              A ready-to-copy list of thoughtful questions tailored to the
-              values on your report.
-            </p>
+            <div className="mini-preview-box" aria-hidden="true">
+              1. &ldquo;Should we recheck my fasting glucose on my next
+              visit?&rdquo;
+            </div>
           </article>
         </div>
 
-        {/* Privacy reassurance strip */}
         <div className="privacy-strip" role="note">
           <Lock size={18} aria-hidden="true" />
           <span>
@@ -329,7 +507,12 @@ export default function Home({ onResultReady }) {
 
       {/* FAQ Accordion */}
       <section
-        className="container home-section home-section-last"
+        ref={faqRef}
+        className={
+          faqRevealed
+            ? "container home-section home-section-last reveal-section revealed"
+            : "container home-section home-section-last reveal-section"
+        }
         aria-labelledby="faq-title"
       >
         <div className="section-header">
@@ -344,7 +527,7 @@ export default function Home({ onResultReady }) {
             const panelId = `${faqBaseId}-faq-${index}`;
 
             return (
-              <div key={item.question} className="card faq-item">
+              <div key={item.question} className="glass-card faq-item">
                 <button
                   type="button"
                   className="faq-trigger"
