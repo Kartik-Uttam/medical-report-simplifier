@@ -1,36 +1,86 @@
 import { useEffect, useState } from "react";
+import { Check, FileText, Loader2 } from "lucide-react";
 
-const STATUS_MESSAGES = [
-  "Reading your report…",
-  "Checking each value…",
-  "Writing simple explanations…",
+const STEPS = [
+  { label: "Reading your report", message: "Reading your report…" },
+  { label: "Checking each value", message: "Checking each value…" },
+  {
+    label: "Writing simple explanations",
+    message: "Writing simple explanations…",
+  },
 ];
 
-// Loading screen shown while the report is being analyzed
-export default function Processing() {
-  const [messageIndex, setMessageIndex] = useState(0);
+// Full-card processing state with 3-step stepper, rotating live message, and skeletons
+export default function Processing({ fileName }) {
+  const [stepIndex, setStepIndex] = useState(0);
 
   useEffect(() => {
     const intervalId = setInterval(() => {
-      setMessageIndex((prev) => (prev + 1) % STATUS_MESSAGES.length);
+      setStepIndex((prev) => (prev + 1) % STEPS.length);
     }, 2500);
 
     return () => clearInterval(intervalId);
   }, []);
 
   return (
-    <section
-      className="card processing-card"
-      aria-label="Processing your lab report"
-    >
-      <div className="spinner" aria-hidden="true" />
-      <p className="processing-message" aria-live="polite">
-        {STATUS_MESSAGES[messageIndex]}
-      </p>
-      <p className="processing-note">
-        Please stay on this page. This usually takes a few seconds.
-      </p>
-    </section>
+    <div className="processing-shell" aria-label="Processing your lab report">
+      <section className="card processing-card">
+        {fileName && (
+          <div className="processing-file-chip">
+            <FileText size={14} aria-hidden="true" />
+            <span className="processing-file-name">{fileName}</span>
+          </div>
+        )}
+
+        <p className="processing-live-msg" aria-live="polite">
+          {STEPS[stepIndex].message}
+        </p>
+        <p className="processing-note">This usually takes under a minute.</p>
+
+        <ol className="stepper-list">
+          {STEPS.map((step, index) => {
+            const isDone = index < stepIndex;
+            const isActive = index === stepIndex;
+            const itemClass = isDone
+              ? "stepper-item done"
+              : isActive
+                ? "stepper-item active"
+                : "stepper-item";
+
+            return (
+              <li key={step.label} className={itemClass}>
+                <span className="stepper-badge" aria-hidden="true">
+                  {isDone ? (
+                    <Check size={15} />
+                  ) : isActive ? (
+                    <Loader2 size={15} className="spin-icon" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span>{step.label}</span>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="progress-bar-track" aria-hidden="true">
+          <div className="progress-bar-indeterminate" />
+        </div>
+      </section>
+
+      <div className="skeleton-preview-grid" aria-hidden="true">
+        <div className="card skeleton-card">
+          <div className="skeleton-line short" />
+          <div className="skeleton-line tall" />
+          <div className="skeleton-line medium" />
+        </div>
+        <div className="card skeleton-card">
+          <div className="skeleton-line short" />
+          <div className="skeleton-line tall" />
+          <div className="skeleton-line medium" />
+        </div>
+      </div>
+    </div>
   );
 }
-
