@@ -17,9 +17,9 @@ export default function RangeBar({ value, rangeLow, rangeHigh, severity }) {
   if (hasValidNumbers) {
     const span = rangeHigh - rangeLow;
     if (value < rangeLow) {
-      targetPercent = Math.max(5, 25 - ((rangeLow - value) / span) * 25);
+      targetPercent = Math.max(8, 25 - ((rangeLow - value) / span) * 25);
     } else if (value > rangeHigh) {
-      targetPercent = Math.min(95, 75 + ((value - rangeHigh) / span) * 25);
+      targetPercent = Math.min(92, 75 + ((value - rangeHigh) / span) * 25);
     } else {
       targetPercent = 25 + ((value - rangeLow) / span) * 50;
     }

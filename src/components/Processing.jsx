@@ -12,15 +12,18 @@ const STEPS = [
 
 // Full-card processing state with 3-step stepper, rotating live message, and skeletons
 export default function Processing({ fileName }) {
-  const [stepIndex, setStepIndex] = useState(0);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     const intervalId = setInterval(() => {
-      setStepIndex((prev) => (prev + 1) % STEPS.length);
+      setTick((prev) => prev + 1);
     }, 2500);
 
     return () => clearInterval(intervalId);
   }, []);
+
+  const messageIndex = tick % STEPS.length;
+  const stepperIndex = Math.min(tick, STEPS.length - 1);
 
   return (
     <div className="processing-shell" aria-label="Processing your lab report">
@@ -33,14 +36,14 @@ export default function Processing({ fileName }) {
         )}
 
         <p className="processing-live-msg" aria-live="polite">
-          {STEPS[stepIndex].message}
+          {STEPS[messageIndex].message}
         </p>
         <p className="processing-note">This usually takes under a minute.</p>
 
         <ol className="stepper-list">
           {STEPS.map((step, index) => {
-            const isDone = index < stepIndex;
-            const isActive = index === stepIndex;
+            const isDone = index < stepperIndex;
+            const isActive = index === stepperIndex;
             const itemClass = isDone
               ? "stepper-item done"
               : isActive
