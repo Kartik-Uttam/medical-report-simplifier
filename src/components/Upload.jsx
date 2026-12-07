@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Camera,
+  CheckCircle2,
+  FileText,
+  FolderOpen,
+  Sparkles,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
 const ALLOWED_MIME_TYPES = new Set([
@@ -9,7 +20,6 @@ const ALLOWED_MIME_TYPES = new Set([
 ]);
 const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
 
-// Format file size cleanly for display (KB or MB)
 function formatFileSize(bytes) {
   if (bytes < 1024 * 1024) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -17,7 +27,6 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-// Check MIME type (with extension fallback if browser omits MIME)
 function isAllowedFileType(file) {
   if (file.type) {
     return ALLOWED_MIME_TYPES.has(file.type.toLowerCase());
@@ -26,7 +35,6 @@ function isAllowedFileType(file) {
   return ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
 }
 
-// Check if file is an image (MIME type with extension fallback)
 function isImageFile(file) {
   if (file.type) {
     return file.type.toLowerCase().startsWith("image/");
@@ -35,13 +43,15 @@ function isImageFile(file) {
   return [".jpg", ".jpeg", ".png"].some((ext) => lowerName.endsWith(ext));
 }
 
-export default function Upload({ onSubmit, isSubmitting }) {
+export default function Upload({ onSubmit, onTrySample, isSubmitting }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [validationError, setValidationError] = useState("");
+  const [errorKey, setErrorKey] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   // Create and revoke object URL whenever an image file is selected or removed
   useEffect(() => {
@@ -66,12 +76,14 @@ export default function Upload({ onSubmit, isSubmitting }) {
       setValidationError(
         "This file type is not supported. Please choose a PDF, JPG, or PNG file."
       );
+      setErrorKey((prev) => prev + 1);
       return;
     }
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setSelectedFile(null);
       setValidationError("This file is too large. Maximum size is 8 MB.");
+      setErrorKey((prev) => prev + 1);
       return;
     }
 
@@ -82,7 +94,6 @@ export default function Upload({ onSubmit, isSubmitting }) {
   function handleInputChange(event) {
     const file = event.target.files?.[0];
     validateAndSelectFile(file);
-    // Reset input value so selecting the same file again still fires onChange
     event.target.value = "";
   }
 
@@ -103,12 +114,19 @@ export default function Upload({ onSubmit, isSubmitting }) {
     validateAndSelectFile(file);
   }
 
+  function handleDropzoneKeyDown(event) {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      fileInputRef.current?.click();
+    }
+  }
+
   function handleRemove() {
     setSelectedFile(null);
     setValidationError("");
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
   }
 
   function handleFormSubmit(event) {
@@ -123,26 +141,39 @@ export default function Upload({ onSubmit, isSubmitting }) {
       selectedFile.name.toLowerCase().endsWith(".pdf"));
 
   return (
-    <section className="card upload-card" aria-labelledby="upload-heading">
-      <h2 id="upload-heading" className="upload-heading">
-        Upload your lab report
-      </h2>
+    <section
+      className="card upload-card"
+      aria-labelledby="upload-heading"
+    >
+      <div className="upload-card-header">
+        <h2 id="upload-heading" className="upload-heading">
+          Upload your lab report
+        </h2>
+        <span className="upload-formats-pill">PDF, JPG, PNG • 8 MB max</span>
+      </div>
 
       <form onSubmit={handleFormSubmit} noValidate>
         <div
           className={isDragging ? "dropzone dropzone-active" : "dropzone"}
+          tabIndex={0}
+          role="region"
+          aria-label="Report file dropzone. Press Enter or Space to choose a file."
+          onKeyDown={handleDropzoneKeyDown}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
-          <div className="dropzone-icon" aria-hidden="true">
-            📄
+          <div className="dropzone-icon-wrap" aria-hidden="true">
+            <UploadCloud size={26} />
           </div>
+
           <p className="dropzone-title">
-            Drag and drop your report here, or choose from your phone
+            {isDragging
+              ? "Drop your report here"
+              : "Drag & drop your report here"}
           </p>
           <p className="dropzone-hint">
-            Supports PDF, JPG, or PNG • Maximum size 8 MB
+            Works with clear phone photos or downloaded lab PDFs
           </p>
 
           <label htmlFor="report-file-input" className="sr-only">
@@ -153,23 +184,50 @@ export default function Upload({ onSubmit, isSubmitting }) {
             id="report-file-input"
             type="file"
             accept="image/*,application/pdf"
-            className="file-input-hidden"
+            className="sr-only"
             onChange={handleInputChange}
           />
 
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isSubmitting}
-          >
-            Choose file
-          </button>
+          <label htmlFor="report-camera-input" className="sr-only">
+            Take a photo of your lab report
+          </label>
+          <input
+            ref={cameraInputRef}
+            id="report-camera-input"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            onChange={handleInputChange}
+          />
+
+          <div className="upload-picker-row">
+            <button
+              type="button"
+              className="btn btn-secondary btn-camera-mobile"
+              onClick={() => cameraInputRef.current?.click()}
+              disabled={isSubmitting}
+            >
+              <Camera size={18} aria-hidden="true" />
+              <span>Take a photo</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isSubmitting}
+            >
+              <FolderOpen size={18} aria-hidden="true" />
+              <span>Choose file</span>
+            </button>
+          </div>
         </div>
 
         {validationError && (
-          <div className="inline-error" role="alert">
-            {validationError}
+          <div key={errorKey} className="inline-error" role="alert">
+            <AlertCircle size={18} aria-hidden="true" />
+            <span>{validationError}</span>
           </div>
         )}
 
@@ -178,7 +236,8 @@ export default function Upload({ onSubmit, isSubmitting }) {
             <div className="preview-media">
               {isPdf ? (
                 <div className="pdf-badge" aria-hidden="true">
-                  PDF
+                  <FileText size={20} />
+                  <span>PDF</span>
                 </div>
               ) : (
                 previewUrl && (
@@ -192,9 +251,13 @@ export default function Upload({ onSubmit, isSubmitting }) {
 
               <div className="preview-meta">
                 <p className="preview-name">{selectedFile.name}</p>
-                <p className="preview-size">
-                  {formatFileSize(selectedFile.size)}
-                </p>
+                <div className="preview-sub">
+                  <span>{formatFileSize(selectedFile.size)}</span>
+                  <span className="ready-pill">
+                    <CheckCircle2 size={13} aria-hidden="true" />
+                    <span>Ready to analyze</span>
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -204,22 +267,43 @@ export default function Upload({ onSubmit, isSubmitting }) {
               onClick={handleRemove}
               disabled={isSubmitting}
             >
-              Remove
+              <Trash2 size={16} aria-hidden="true" />
+              <span>Remove</span>
             </button>
           </div>
         )}
 
-        <div className="upload-actions">
+        <div
+          className={
+            selectedFile
+              ? "upload-cta-wrap upload-cta-sticky"
+              : "upload-cta-wrap"
+          }
+        >
           <button
             type="submit"
-            className="btn btn-primary btn-full"
+            className="btn btn-primary btn-lg btn-full"
             disabled={!selectedFile || isSubmitting}
           >
-            Explain my report
+            <span>Explain my report</span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        {selectedFile && <div className="mobile-sticky-cta-spacer" aria-hidden="true" />}
+
+        <div className="upload-secondary-action">
+          <button
+            type="button"
+            className="btn btn-text"
+            onClick={onTrySample}
+            disabled={isSubmitting}
+          >
+            <Sparkles size={16} aria-hidden="true" />
+            <span>Try with a sample report</span>
           </button>
         </div>
       </form>
     </section>
   );
 }
-

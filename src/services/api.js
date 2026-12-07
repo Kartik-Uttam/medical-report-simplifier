@@ -133,6 +133,13 @@ async function extractErrorCode(error) {
 }
 
 /**
+ * Return normalized sample data immediately for the "Try with a sample report" button.
+ */
+export function getSampleReport() {
+  return normalizeReportResponse(fakeResult);
+}
+
+/**
  * Send a lab report file to the "analyze-report" Supabase Edge Function
  * (or return sample data after ~3.5s when VITE_USE_FAKE_DATA is "true").
  */
