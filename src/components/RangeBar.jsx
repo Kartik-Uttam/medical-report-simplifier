@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 
-// Refined horizontal range bar with animated marker dot and value pill
-export default function RangeBar({ value, rangeLow, rangeHigh, severity }) {
+// Refined gradient range bar with glowing animated marker dot and value pill
+export default function RangeBar({
+  value,
+  rangeLow,
+  rangeHigh,
+  severity,
+  reduceEffects,
+}) {
   const hasValidNumbers =
     typeof value === "number" &&
     typeof rangeLow === "number" &&
@@ -10,8 +16,6 @@ export default function RangeBar({ value, rangeLow, rangeHigh, severity }) {
     !Number.isNaN(rangeLow) &&
     !Number.isNaN(rangeHigh) &&
     rangeHigh > rangeLow;
-
-  const [animatedPercent, setAnimatedPercent] = useState(50);
 
   let targetPercent = 50;
   if (hasValidNumbers) {
@@ -25,13 +29,21 @@ export default function RangeBar({ value, rangeLow, rangeHigh, severity }) {
     }
   }
 
+  const [animatedPercent, setAnimatedPercent] = useState(
+    reduceEffects ? targetPercent : 50
+  );
+
   useEffect(() => {
     if (!hasValidNumbers) return undefined;
+    if (reduceEffects) {
+      setAnimatedPercent(targetPercent);
+      return undefined;
+    }
     const raf = requestAnimationFrame(() => {
       setAnimatedPercent(targetPercent);
     });
     return () => cancelAnimationFrame(raf);
-  }, [hasValidNumbers, targetPercent]);
+  }, [hasValidNumbers, targetPercent, reduceEffects]);
 
   if (!hasValidNumbers) {
     return null;
@@ -52,12 +64,12 @@ export default function RangeBar({ value, rangeLow, rangeHigh, severity }) {
           className="range-bar-marker"
           style={{ left: `${animatedPercent}%` }}
         >
-          <span className="range-bar-value-tag tabular-nums">{value}</span>
+          <span className="range-bar-value-tag">{value}</span>
           <div className={`range-bar-dot ${severityClass}`} />
         </div>
       </div>
 
-      <div className="range-bar-labels tabular-nums">
+      <div className="range-bar-labels mono-num">
         <span>Low</span>
         <span>
           Normal ({rangeLow} – {rangeHigh})

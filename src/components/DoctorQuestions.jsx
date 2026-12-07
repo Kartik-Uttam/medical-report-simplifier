@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, MessageSquareQuote } from "lucide-react";
 
-// Doctor questions card with "Copy all" and per-question copy buttons + toast trigger
+// Doctor questions glass card with "Copy all", per-question copy, toast & soft haptic
 export default function DoctorQuestions({ questions, onNotify }) {
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedItemIndex, setCopiedItemIndex] = useState(null);
@@ -25,6 +25,8 @@ export default function DoctorQuestions({ questions, onNotify }) {
     }
     try {
       await navigator.clipboard.writeText(text);
+      // Optional soft haptic on mobile devices
+      navigator.vibrate?.(10);
       return true;
     } catch {
       return false;
@@ -63,7 +65,7 @@ export default function DoctorQuestions({ questions, onNotify }) {
 
   return (
     <section
-      className="card questions-card"
+      className="glass-card questions-card"
       aria-labelledby="questions-heading"
     >
       <div className="questions-header">
@@ -100,7 +102,7 @@ export default function DoctorQuestions({ questions, onNotify }) {
           const isItemCopied = copiedItemIndex === index;
           return (
             <li key={index} className="question-row">
-              <span className="question-num tabular-nums">{index + 1}.</span>
+              <span className="question-num">{index + 1}.</span>
               <p className="question-text">{question}</p>
               <button
                 type="button"

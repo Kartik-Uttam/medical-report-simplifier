@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -42,21 +42,47 @@ function EmptyResultsIllustration() {
         width="52"
         height="64"
         rx="10"
-        fill="var(--surface-card)"
+        fill="var(--bg-glass-strong)"
         stroke="var(--border-strong)"
         strokeWidth="2"
       />
-      <rect x="44" y="44" width="32" height="7" rx="3.5" fill="var(--teal-500)" opacity="0.5" />
-      <rect x="44" y="58" width="24" height="6" rx="3" fill="var(--border-strong)" />
-      <rect x="44" y="70" width="28" height="6" rx="3" fill="var(--border-strong)" />
+      <rect
+        x="44"
+        y="44"
+        width="32"
+        height="7"
+        rx="3.5"
+        fill="var(--teal-500)"
+        opacity="0.6"
+      />
+      <rect
+        x="44"
+        y="58"
+        width="24"
+        height="6"
+        rx="3"
+        fill="var(--border-strong)"
+      />
+      <rect
+        x="44"
+        y="70"
+        width="28"
+        height="6"
+        rx="3"
+        fill="var(--border-strong)"
+      />
     </svg>
   );
 }
 
-export default function Results({ result, onStartOver }) {
+export default function Results({ result, onStartOver, reduceEffects }) {
   const [activeFilter, setActiveFilter] = useState("all");
   const [toastMessage, setToastMessage] = useState("");
+  const [indicatorStyle, setIndicatorStyle] = useState({ opacity: 0 });
+
   const toastTimerRef = useRef(null);
+  const trackRef = useRef(null);
+  const tabRefs = useRef({});
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -96,6 +122,27 @@ export default function Results({ result, onStartOver }) {
     return sortedTests;
   }, [sortedTests, activeFilter]);
 
+  const updateIndicator = useCallback(() => {
+    const activeNode = tabRefs.current[activeFilter];
+    if (!activeNode) return;
+
+    setIndicatorStyle({
+      opacity: 1,
+      width: `${activeNode.offsetWidth}px`,
+      height: `${activeNode.offsetHeight}px`,
+      transform: `translate(${activeNode.offsetLeft}px, ${activeNode.offsetTop}px)`,
+      top: 0,
+      left: 0,
+    });
+  }, [activeFilter]);
+
+  useEffect(() => {
+    if (!result) return undefined;
+    updateIndicator();
+    window.addEventListener("resize", updateIndicator);
+    return () => window.removeEventListener("resize", updateIndicator);
+  }, [result, updateIndicator]);
+
   function showToast(message) {
     setToastMessage(message);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -112,7 +159,7 @@ export default function Results({ result, onStartOver }) {
   if (!result) {
     return (
       <div className="container page-pad">
-        <section className="card state-card">
+        <section className="glass-card state-card">
           <EmptyResultsIllustration />
           <h1 className="state-title">No report loaded yet</h1>
           <p className="state-message">
@@ -143,7 +190,11 @@ export default function Results({ result, onStartOver }) {
         </div>
       )}
 
-      <ResultsSummary summary={result.summary} tests={result.tests} />
+      <ResultsSummary
+        summary={result.summary}
+        tests={result.tests}
+        reduceEffects={reduceEffects}
+      />
 
       <section aria-labelledby="tests-heading">
         <div className="tests-toolbar">
@@ -152,15 +203,24 @@ export default function Results({ result, onStartOver }) {
           </h2>
 
           <div
-            className="filter-tabs"
+            ref={trackRef}
+            className="filter-tabs-track"
             role="tablist"
             aria-label="Filter test results"
           >
+            <div
+              className="filter-tab-indicator"
+              style={indicatorStyle}
+              aria-hidden="true"
+            />
             {FILTER_OPTIONS.map((option) => {
               const isSelected = activeFilter === option.id;
               return (
                 <button
                   key={option.id}
+                  ref={(node) => {
+                    tabRefs.current[option.id] = node;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
@@ -168,9 +228,7 @@ export default function Results({ result, onStartOver }) {
                   onClick={() => setActiveFilter(option.id)}
                 >
                   <span>{option.label}</span>
-                  <span className="filter-count tabular-nums">
-                    {counts[option.id]}
-                  </span>
+                  <span className="filter-count">{counts[option.id]}</span>
                 </button>
               );
             })}
@@ -188,10 +246,11 @@ export default function Results({ result, onStartOver }) {
                 key={`${test.name}-${index}`}
                 test={test}
                 index={index}
+                reduceEffects={reduceEffects}
               />
             ))
           ) : (
-            <div className="card" style={{ gridColumn: "1 / -1" }}>
+            <div className="glass-card" style={{ gridColumn: "1 / -1" }}>
               <p style={{ margin: 0, color: "var(--text-muted)" }}>
                 No tests match this filter.
               </p>
@@ -205,7 +264,7 @@ export default function Results({ result, onStartOver }) {
         onNotify={showToast}
       />
 
-      <div className="card reminder-card" role="note">
+      <div className="glass-card reminder-card" role="note">
         <Info size={18} aria-hidden="true" />
         <span>
           This explanation is general information, not medical advice. Please

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -32,9 +32,15 @@ function formatRangeText(rangeLow, rangeHigh, unit) {
   return "";
 }
 
-// Single lab test card with severity border, icon+text badge, range bar, and smooth expand
-export default function TestCard({ test, index = 0 }) {
+function getDecimalPlaces(num) {
+  const text = String(num);
+  const dotIndex = text.indexOf(".");
+  return dotIndex === -1 ? 0 : text.length - dotIndex - 1;
+}
+
+export default function TestCard({ test, index = 0, reduceEffects }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const cardRef = useRef(null);
   const panelId = useId();
 
   const isUnreadable = test.status === "unreadable";
@@ -45,10 +51,60 @@ export default function TestCard({ test, index = 0 }) {
   const rangeText = formatRangeText(test.range_low, test.range_high, test.unit);
   const hasValue = typeof test.value === "number" && !Number.isNaN(test.value);
 
+  const [displayValue, setDisplayValue] = useState(
+    hasValue ? test.value : null
+  );
+
+  // Smooth number count-up on first view (skipped when reduceEffects is active)
+  useEffect(() => {
+    if (!hasValue) return undefined;
+    if (reduceEffects) {
+      setDisplayValue(test.value);
+      return undefined;
+    }
+
+    const decimals = getDecimalPlaces(test.value);
+    const duration = 480;
+    const start = performance.now();
+    let rafId;
+
+    function tick(now) {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = test.value * eased;
+      setDisplayValue(
+        decimals > 0 ? Number(current.toFixed(decimals)) : Math.round(current)
+      );
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [hasValue, test.value, reduceEffects]);
+
+  function handlePointerMove(event) {
+    if (reduceEffects || event.pointerType !== "mouse" || !cardRef.current) {
+      return;
+    }
+    const rect = cardRef.current.getBoundingClientRect();
+    cardRef.current.style.setProperty(
+      "--spot-x",
+      `${event.clientX - rect.left}px`
+    );
+    cardRef.current.style.setProperty(
+      "--spot-y",
+      `${event.clientY - rect.top}px`
+    );
+  }
+
   return (
     <article
-      className={`card card-interactive test-card severity-${tone}`}
+      ref={cardRef}
+      className={`glass-card glass-card-interactive spotlight-surface test-card severity-${tone}`}
       style={{ "--stagger-index": index }}
+      onPointerMove={handlePointerMove}
     >
       <div className="test-card-header">
         <h3 className="test-name">{test.name}</h3>
@@ -68,12 +124,12 @@ export default function TestCard({ test, index = 0 }) {
       ) : (
         <>
           <div className="test-reading-row">
-            <div className="test-reading tabular-nums">
-              <span>{hasValue ? test.value : "—"}</span>
+            <div className="test-reading">
+              <span>{hasValue ? displayValue : "—"}</span>
               {test.unit && <span className="test-unit">{test.unit}</span>}
             </div>
             {rangeText && (
-              <div className="test-range tabular-nums">{rangeText}</div>
+              <div className="test-range mono-num">{rangeText}</div>
             )}
           </div>
 
@@ -82,6 +138,7 @@ export default function TestCard({ test, index = 0 }) {
             rangeLow={test.range_low}
             rangeHigh={test.range_high}
             severity={tone}
+            reduceEffects={reduceEffects}
           />
 
           {test.explanation && (
