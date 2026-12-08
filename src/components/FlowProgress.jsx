@@ -46,3 +46,4 @@ export default function FlowProgress({ currentStep }) {
     </div>
   );
 }
+
