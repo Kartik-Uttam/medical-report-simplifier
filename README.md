@@ -1,16 +1,9 @@
 <div align="center">
 
-<!-- Animated Wave Header -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:0284C7,100:10B981&height=210&section=header&text=Medical%20Report%20Simplifier&fontSize=42&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Calm%2C%20Mobile-First%20%26%20Multilingual%20Lab%20Report%20Interpreter&descAlignY=60&descSize=16" width="100%" alt="Medical Report Simplifier Header"/>
+# 🩺 Medical Report Simplifier
 
-<!-- Animated Typing SVG -->
-<a href="https://github.com/Kartik-Uttam/medical-report-simplifier">
-  <img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=20&duration=3000&pause=1000&color=0EA5E9&center=true&vCenter=true&width=780&lines=Understand+medical+lab+reports+in+plain%2C+everyday+language.;Supports+English%2C+Hindi%2C+Kannada+%26+Bengali+explanations.;Visual+range+bars+with+Low%2C+Normal%2C+High+%26+Unreadable+badges.;Privacy-first%3A+zero+accounts%2C+zero+saved+report+history." alt="Typing SVG" />
-</a>
+**A calm, mobile-first web application that helps ordinary patients understand lab reports in plain, everyday language — in English, Hindi, Kannada, and Bengali.**
 
-<br/>
-
-<!-- Tech & Language Badges -->
 [![React](https://img.shields.io/badge/React-18-0B1120?style=for-the-badge&logo=react&logoColor=38BDF8)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-Bundler-0B1120?style=for-the-badge&logo=vite&logoColor=A855F7)](https://vitejs.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-Edge_Functions-0B1120?style=for-the-badge&logo=supabase&logoColor=10B981)](https://supabase.com/)
@@ -24,6 +17,10 @@
   <a href="#-local-setup">Setup</a> •
   <a href="#-deploying-on-vercel">Deployment</a>
 </p>
+
+<br/>
+
+<img src="./preview.png" alt="Medical Report Simplifier App Preview" width="100%" />
 
 </div>
 
