@@ -1,76 +1,86 @@
-# Medical Report Simplifier
+<div align="center">
 
-A calm, mobile-first web application that helps ordinary patients understand lab reports in plain, everyday language. Users upload a lab report (PDF, JPG, or PNG) and receive a plain-language summary, per-test explanations marked Low / Normal / High (or Unreadable), and a list of questions to ask their doctor.
+# 🩺 Report Simplifier
 
-> **Disclaimer:** This tool explains lab values in general terms. It is not a diagnosis or medical advice. Please talk to a doctor about your results.
+**Understand your medical lab reports in plain, everyday language — in the language you're most comfortable with.**
 
-## Features
+[![React](https://img.shields.io/badge/React-18-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-Bundler-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Supabase](https://img.shields.io/badge/Supabase-Edge_Functions-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
-- **Mobile-friendly upload:** Drag-and-drop or choose a PDF, JPG, or PNG (up to 8 MB), with camera support on mobile phones and instant file preview.
-- **Client-side validation:** Clear inline error messages for unsupported file types or oversized files.
-- **Calm loading state:** Rotating progress messages while the report is being analyzed.
-- **Plain-language breakdown:** Each test displays its value, unit, usual reference range, visual range bar, severity color + text badge (`Low`, `Normal`, `High`, `Unreadable`), and an expandable `"What does this mean?"` note.
-- **Questions for your doctor:** Numbered question list with a one-tap `"Copy all"` button.
-- **Privacy-first:** Results live only in temporary React state (no `localStorage`, no user accounts, no saved report history).
-- **Offline/demo mode:** Built-in fake-data mode (`VITE_USE_FAKE_DATA=true`) for local UI testing without a backend.
+[Live Demo](#) · [Report a Bug](https://github.com/Kartik-Uttam/medical-report-simplifier/issues) · [Request a Feature](https://github.com/Kartik-Uttam/medical-report-simplifier/issues)
 
-## Tech Stack
+</div>
 
-- React 18 + Vite (JavaScript)
-- `react-router-dom`
-- `@supabase/supabase-js`
-- Plain CSS with CSS custom properties (`src/styles.css`)
+---
 
-## Setup
+## 📖 Overview
 
-1. Install dependencies:
+Medical lab reports are packed with clinical abbreviations, reference intervals, and dense terminology that leave patients anxious or confused. **Report Simplifier** bridges that gap by turning uploaded lab report images into structured, jargon-free breakdowns—complete with visual range indicators, plain-language explanations, and smart questions to ask a doctor.
 
-```bash
-npm install
-```
+> ⚠️ **Medical Disclaimer:** This tool explains lab values in general terms for educational clarity. It does **not** provide medical diagnoses or clinical advice. Always consult a qualified doctor regarding your test results.
 
-2. Create your local `.env` file from the example:
+---
 
-```bash
-cp .env.example .env
-```
+## ✨ Key Features
 
-3. Configure environment variables in `.env`:
+- **🌐 Multi-Language Support (`i18n`):** Built-in `LanguageProvider` allowing users to switch languages seamlessly across the interface and report explanations.
+- **📤 Drag-and-Drop Report Upload:** Clean 3-step guided flow (**1. Upload → 2. Reading → 3. Results**) with real-time processing feedback.
+- **📊 Visual Reference Range Bars (`RangeBar`):** Instantly see where each biomarker sits relative to normal clinical ranges (Low, Normal, High).
+- **🃏 Bite-Sized Test Breakdowns (`TestCard` & `ResultsSummary`):** Translates complex lab parameters into clear, everyday explanations with an overall summary.
+- **💬 Doctor Visit Prep (`DoctorQuestions`):** Auto-generates relevant follow-up questions tailored to the report so patients can have more productive doctor consultations.
+- **🔒 Privacy-First Design:** Reports are processed solely to generate explanations without persistent storage of personal medical files.
+- **🧪 Offline / Mock Mode (`VITE_USE_FAKE_DATA`):** Toggle between live Supabase Edge Function AI analysis and local sample data (`fakeResult.js`) for instant frontend testing.
 
-| Variable | Description | Default |
-| --- | --- | --- |
-| `VITE_SUPABASE_URL` | Your Supabase project URL | _(empty)_ |
-| `VITE_SUPABASE_ANON_KEY` | Your Supabase anonymous/public key | _(empty)_ |
-| `VITE_USE_FAKE_DATA` | Set to `"true"` to return sample data from `src/data/fakeResult.js` after ~3.5 seconds, or `"false"` to call the `analyze-report` Supabase Edge Function | `true` |
+---
 
-## How to Run Locally
+## 🛠️ Tech Stack
 
-Start the development server:
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend Framework** | React 18, React Router DOM |
+| **Build Tool** | Vite |
+| **Icons & Styling** | Lucide React, Custom Responsive CSS (`styles.css`) |
+| **Internationalization** | Custom React Context (`LanguageProvider`) |
+| **Backend & Serverless** | Supabase Client (`@supabase/supabase-js`) & Deno Edge Functions (`analyze-report`) |
 
-```bash
-npm run dev
-```
+---
 
-Open the local URL shown in the terminal (by default `http://localhost:5173`).
+## 📂 Project Architecture
 
-To create a production build:
-
-```bash
-npm run build
-```
-
-## Deploying on Vercel
-
-1. Push this repository to GitHub (`.env` is ignored by `.gitignore`; never commit real keys).
-2. Import the repository in **Vercel** (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist`).
-3. Add the three environment variables in **Project Settings → Environment Variables**:
-   - `VITE_SUPABASE_URL` = your Supabase project URL
-   - `VITE_SUPABASE_ANON_KEY` = your Supabase anon key
-   - `VITE_USE_FAKE_DATA` = `false`
-4. Deploy. Ensure your Supabase Edge Function `analyze-report` is deployed and accessible to your Vercel domain.
-
-## Language selection
-
-The interface now includes English, Hindi, Kannada, and Bengali. The selected language is saved in the browser's local storage so it remains selected on the next visit. For live report analysis, the selected language is also sent to the Supabase `analyze-report` Edge Function so generated explanations, summaries, and doctor questions are requested in that language. Laboratory test names, numeric values, units, and reference ranges are kept unchanged.
-
-If you deploy the updated Supabase Edge Function, redeploy `supabase/functions/analyze-report` so live analysis can return explanations in the selected language. The front-end language selector works independently of that deployment.
+```text
+medical-report-simplifier/
+├── src/
+│   ├── components/
+│   │   ├── Disclaimer.jsx        # Medical safety notice banner
+│   │   ├── DoctorQuestions.jsx   # Suggested questions for physician follow-ups
+│   │   ├── ErrorBox.jsx          # Graceful fallback & retry UI for unreadable reports
+│   │   ├── FlowProgress.jsx      # 3-step Upload → Reading → Results stepper
+│   │   ├── Layout.jsx            # Global header, language switcher & privacy footer
+│   │   ├── Processing.jsx        # Step-by-step report scanning status screen
+│   │   ├── RangeBar.jsx          # Visual biomarker reference interval bar
+│   │   ├── ResultsSummary.jsx    # High-level overview of flagged vs normal values
+│   │   ├── TestCard.jsx          # Individual lab parameter breakdown card
+│   │   └── Upload.jsx            # File dropzone & validation component
+│   ├── data/
+│   │   └── fakeResult.js         # Local mock dataset for offline/demo mode
+│   ├── i18n/
+│   │   └── LanguageProvider.jsx  # Multi-language state & translations
+│   ├── pages/
+│   │   ├── Home.jsx              # Main upload & analysis workflow
+│   │   ├── Results.jsx           # Detailed report results view
+│   │   ├── About.jsx             # Privacy policy & how-it-works page
+│   │   └── NotFound.jsx          # 404 fallback route
+│   ├── services/
+│   │   └── api.js                # Supabase Edge Function client & mock switcher
+│   ├── App.jsx                   # Route configuration & app shell
+│   ├── main.jsx                  # React DOM entry point
+│   └── styles.css                # Global design tokens & responsive styles
+├── supabase/
+│   └── functions/
+│       └── analyze-report/
+│           └── index.ts          # Serverless AI vision & report parsing handler
+├── .env.example                  # Environment variable template
+├── package.json
+└── vite.config.js
