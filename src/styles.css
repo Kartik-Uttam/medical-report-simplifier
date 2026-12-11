@@ -2998,3 +2998,11 @@ svg {
     transform: none;
   }
 }
+
+
+/* Compact language selector; inherits the existing glass header styling. */
+.language-picker { display: inline-flex; align-items: center; gap: 6px; }
+.language-picker-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.language-picker select { max-width: 112px; min-height: 36px; padding: 0 26px 0 10px; border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text-primary); background: var(--bg-glass-strong); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.language-picker select:focus-visible { outline: 2px solid var(--teal-500); outline-offset: 2px; }
+@media (max-width: 520px) { .language-picker select { max-width: 92px; min-height: 34px; padding-left: 7px; } }

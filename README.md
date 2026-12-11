@@ -68,3 +68,9 @@ npm run build
    - `VITE_SUPABASE_ANON_KEY` = your Supabase anon key
    - `VITE_USE_FAKE_DATA` = `false`
 4. Deploy. Ensure your Supabase Edge Function `analyze-report` is deployed and accessible to your Vercel domain.
+
+## Language selection
+
+The interface now includes English, Hindi, Kannada, and Bengali. The selected language is saved in the browser's local storage so it remains selected on the next visit. For live report analysis, the selected language is also sent to the Supabase `analyze-report` Edge Function so generated explanations, summaries, and doctor questions are requested in that language. Laboratory test names, numeric values, units, and reference ranges are kept unchanged.
+
+If you deploy the updated Supabase Edge Function, redeploy `supabase/functions/analyze-report` so live analysis can return explanations in the selected language. The front-end language selector works independently of that deployment.

@@ -143,7 +143,7 @@ export function getSampleReport() {
  * Send a lab report file to the "analyze-report" Supabase Edge Function
  * (or return sample data after ~3.5s when VITE_USE_FAKE_DATA is "true").
  */
-export async function analyzeReport(file, { signal } = {}) {
+export async function analyzeReport(file, { signal, language = "en" } = {}) {
   if (!file) {
     throw new ReportApiError("NO_FILE");
   }
@@ -161,6 +161,7 @@ export async function analyzeReport(file, { signal } = {}) {
 
   const formData = new FormData();
   formData.append("file", file);
+  formData.append("language", language);
 
   let timedOut = false;
   let timeoutId;

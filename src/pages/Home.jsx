@@ -16,6 +16,7 @@ import Upload from "../components/Upload";
 import Processing from "../components/Processing";
 import ErrorBox from "../components/ErrorBox";
 import { analyzeReport, getSampleReport } from "../services/api";
+import { useLanguage } from "../i18n/LanguageProvider";
 
 const FAQ_ITEMS = [
   {
@@ -175,6 +176,7 @@ export default function Home({
   onFlowStepChange,
   reduceEffects,
 }) {
+  const { language } = useLanguage();
   const [flowState, setFlowState] = useState("idle"); // idle | loading | success | error
   const [errorCode, setErrorCode] = useState("SERVER_ERROR");
   const [processingFile, setProcessingFile] = useState({
@@ -250,7 +252,7 @@ export default function Home({
     setErrorCode("");
 
     try {
-      const result = await analyzeReport(file, { signal: controller.signal });
+      const result = await analyzeReport(file, { signal: controller.signal, language });
       if (controller.signal.aborted) return;
 
       onResultReady(result);

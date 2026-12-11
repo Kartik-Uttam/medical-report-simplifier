@@ -143,6 +143,9 @@ Deno.serve(async (req) => {
   try {
     const form = await req.formData();
     const file = form.get("file");
+    const requestedLanguage = String(form.get("language") ?? "en");
+    const languageNames: Record<string, string> = { en: "English", hi: "Hindi", kn: "Kannada", bn: "Bengali" };
+    const outputLanguage = languageNames[requestedLanguage] ?? "English";
     if (!(file instanceof File)) return json({ error: "NO_FILE" }, 400);
     if (!ALLOWED.includes(file.type)) return json({ error: "WRONG_TYPE" }, 400);
     if (file.size > MAX_BYTES) return json({ error: "TOO_LARGE" }, 413);
@@ -189,9 +192,12 @@ Deno.serve(async (req) => {
     let questions: string[] = [];
     if (readable.length) {
       const unreadableCount = tests.length - readable.length;
+      const languageInstruction = outputLanguage === "English"
+        ? "Write all explanations, the summary, and doctor questions in English."
+        : `Write all explanations, the summary, and doctor questions in ${outputLanguage}. Keep laboratory test names, numeric values, units, and reference ranges unchanged. Do not translate or alter measurements. Preserve the same safe, non-diagnostic medical wording.`;
       const ex = await callGemini(
         [{ text: JSON.stringify({ tests: readable, unreadable_test_count: unreadableCount }) }],
-        EXPLAIN_SYSTEM,
+        `${EXPLAIN_SYSTEM}\n\nLANGUAGE REQUIREMENT: ${languageInstruction}`,
       );
       explanations = Array.isArray(ex?.explanations) ? ex.explanations : [];
       summary = clean(ex?.summary);

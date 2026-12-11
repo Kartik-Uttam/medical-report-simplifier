@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
+import { LanguageProvider } from "./i18n/LanguageProvider";
 
 const Home = lazy(() => import("./pages/Home"));
 const Results = lazy(() => import("./pages/Results"));
@@ -207,6 +208,7 @@ export default function App() {
   }
 
   return (
+    <LanguageProvider>
     <BrowserRouter>
       <RouteEffects />
       <Layout
@@ -248,5 +250,6 @@ export default function App() {
         </Suspense>
       </Layout>
     </BrowserRouter>
+    </LanguageProvider>
   );
 }

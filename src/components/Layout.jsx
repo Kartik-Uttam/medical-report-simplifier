@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Disclaimer from "./Disclaimer";
 import FlowProgress from "./FlowProgress";
+import { useLanguage } from "../i18n/LanguageProvider";
 
 // Inline SVG: glowing document with pulse wave
 function BrandLogo() {
@@ -60,6 +61,7 @@ export default function Layout({
   const [menuOpen, setMenuOpen] = useState(false);
   const [a11yOpen, setA11yOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const { language, setLanguage } = useLanguage();
 
   const actionsRef = useRef(null);
   const location = useLocation();
@@ -120,6 +122,15 @@ export default function Layout({
             </Link>
 
             <div className="header-actions" ref={actionsRef}>
+              <label className="language-picker" aria-label="Language">
+                <span className="language-picker-label">Language</span>
+                <select value={language} onChange={(event) => setLanguage(event.target.value)} aria-label="Language">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी</option>
+                  <option value="kn">ಕನ್ನಡ</option>
+                  <option value="bn">বাংলা</option>
+                </select>
+              </label>
               <nav className="main-nav" aria-label="Main navigation">
                 <NavLink
                   to="/"
